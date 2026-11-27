@@ -43,6 +43,10 @@ export async function POST(request: Request) {
     return NextResponse.json({
       message: result.message,
       email: result.email,
+      status: result.status,
+      qualifiedForReward: result.qualifiedForReward,
+      rewardCredits: result.rewardCredits,
+      waitlistPosition: result.waitlistPosition,
       server: process.env.RENDER ? 'render' : 'vercel',
     })
   } catch (err: unknown) {

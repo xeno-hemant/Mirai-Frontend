@@ -15,20 +15,28 @@ export function waitlistConfirmationTemplate(params: {
   email: string
   role?: string | null
   logoUrl?: string
+  qualifiedForReward?: boolean
+  rewardCredits?: number
 }): EmailContent {
   const roleDisplay = params.role
     ? params.role.charAt(0).toUpperCase() + params.role.slice(1).toLowerCase()
     : 'Builder'
 
   const currentYear = new Date().getFullYear()
+  const rewardLine =
+    params.qualifiedForReward && (params.rewardCredits ?? 0) > 0
+      ? `\n\nEARLY ADOPTER REWARD: You are among the first 500 waitlist members and have qualified for ${params.rewardCredits} Mirai Credits! Create your Mirai account using ${params.email} to claim them.`
+      : ''
 
   // Publicly accessible HTTPS URL for the trimmed official Mirai logo (hosted on production Vercel edge CDN)
   const defaultLogoUrl = 'https://www.mymirai.site/mirai-logo-trimmed.png'
   const logoUrl = params.logoUrl || defaultLogoUrl
 
   return {
-    subject: "You're on the list — Mirai early access confirmed",
-    text: `WAITLIST CONFIRMED\n\nYou're on the list.\nYou're one step closer to building something meaningful with Mirai.\n\nYou're on our early access list.\nWe're preparing something exciting. We'll email you as soon as your early access invitation is ready.\n\nYour Details:\n• Registered Email: ${params.email}\n• Selected Role: ${roleDisplay}\n\nWhat's Coming:\n• Startup Profiles — Showcase your idea.\n• Co-Founder Match — Find the right people.\n• Builder Community — Turn ideas into action.\n\nVisit: https://www.mymirai.site\n\nBuilt for people who want to build something.\n© ${currentYear} Mirai. All rights reserved.`,
+    subject: params.qualifiedForReward
+      ? "You're on the list + 500 Mirai Credits reserved!"
+      : "You're on the list — Mirai early access confirmed",
+    text: `WAITLIST CONFIRMED\n\nYou're on the list.\nYou're one step closer to building something meaningful with Mirai.${rewardLine}\n\nYou're on our early access list.\nWe're preparing something exciting. We'll email you as soon as your early access invitation is ready.\n\nYour Details:\n• Registered Email: ${params.email}\n• Selected Role: ${roleDisplay}\n\nWhat's Coming:\n• Startup Profiles — Showcase your idea.\n• Co-Founder Match — Find the right people.\n• Builder Community — Turn ideas into action.\n\nVisit: https://www.mymirai.site\n\nBuilt for people who want to build something.\n© ${currentYear} Mirai. All rights reserved.`,
     // Do NOT send logo as a separate PNG attachment — rendered via public HTTPS CDN
     attachments: undefined,
     html: `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">

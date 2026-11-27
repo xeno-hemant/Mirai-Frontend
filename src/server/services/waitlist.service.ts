@@ -1,6 +1,12 @@
 import 'server-only'
 
-import { countActiveWaitlist, findWaitlistByEmail, insertWaitlistEntry } from '../repositories/waitlist.repository'
+import {
+  countActiveWaitlist,
+  findWaitlistByEmail,
+  getWaitlistRewardByEmail,
+  insertWaitlistEntryWithReward,
+  WAITLIST_REWARD_CREDITS,
+} from '../repositories/waitlist.repository'
 import { rateLimit } from '../security/rateLimit'
 import { hashIp, sanitizeText } from '../security/sanitize'
 import { LEGAL_CONFIG } from '@/src/config/legal'
@@ -36,23 +42,25 @@ export async function joinWaitlist(input: WaitlistInput, clientIp: string, userA
     throw new Error('RATE_LIMITED: Too many submissions for this email.')
   }
 
-  // 2. Check idempotency (Already joined)
+  // 2. Check existing registration before insert
   const existing = await findWaitlistByEmail(email)
   if (existing) {
-    // Re-dispatch confirmation email so the user receives their confirmation
+    const existingReward = await getWaitlistRewardByEmail(email)
+    const qualified = Boolean(existingReward && existingReward.waitlistPosition <= 500)
+
     try {
       const emailContent = waitlistConfirmationTemplate({
         email: existing.email,
         role: existing.role_interest,
+        qualifiedForReward: qualified,
+        rewardCredits: qualified ? WAITLIST_REWARD_CREDITS : 0,
       })
       const emailResult = await sendEmail({
         to: existing.email,
         content: emailContent,
         idempotencyKey: `waitlist-${existing.id}-${Date.now()}`,
       })
-      if (emailResult.success) {
-        console.log(`[Waitlist] Re-sent confirmation email to existing member: ${existing.email}`)
-      } else {
+      if (!emailResult.success) {
         console.warn(`[Waitlist] Could not re-send confirmation email to: ${existing.email}`)
       }
     } catch (err) {
@@ -61,14 +69,19 @@ export async function joinWaitlist(input: WaitlistInput, clientIp: string, userA
 
     return {
       status: 'already_joined' as const,
-      message: "You're already on the waitlist! We've sent your confirmation email.",
+      qualifiedForReward: qualified,
+      rewardCredits: qualified ? WAITLIST_REWARD_CREDITS : 0,
+      waitlistPosition: existingReward?.waitlistPosition ?? null,
+      message: qualified
+        ? "You're already on the waitlist and your 500 Mirai Credits First-500 reward is reserved for your account!"
+        : "You're already on the waitlist! We've sent your confirmation email.",
       email,
     }
   }
 
-  // 3. Insert into database with immutable server timestamps and hashed IP
+  // 3. Atomic waitlist insert + First-500 reward allocation
   const now = new Date().toISOString()
-  const entry = await insertWaitlistEntry({
+  const result = await insertWaitlistEntryWithReward({
     email,
     role_interest: input.role ?? 'builder',
     source: input.source ?? 'landing_page',
@@ -80,20 +93,22 @@ export async function joinWaitlist(input: WaitlistInput, clientIp: string, userA
     user_agent: userAgent ? userAgent.slice(0, 255) : null,
   })
 
+  const entry = result.entry
+
   // 4. Send Confirmation Email directly via Resend
   try {
     const emailContent = waitlistConfirmationTemplate({
       email: entry.email,
       role: entry.role_interest,
+      qualifiedForReward: result.qualifiedForReward,
+      rewardCredits: result.rewardCredits,
     })
     const emailResult = await sendEmail({
       to: entry.email,
       content: emailContent,
       idempotencyKey: `waitlist-${entry.id}-${Date.now()}`,
     })
-    if (emailResult.success) {
-      console.log(`[Waitlist] Confirmation email sent successfully to ${entry.email} (ID: ${emailResult.id})`)
-    } else {
+    if (!emailResult.success) {
       console.error(`[Waitlist] Failed to send confirmation email to ${entry.email}`)
     }
   } catch (err) {
@@ -108,15 +123,30 @@ export async function joinWaitlist(input: WaitlistInput, clientIp: string, userA
         waitlistId: entry.id,
         email: entry.email,
         role: entry.role_interest,
+        waitlistPosition: result.waitlistPosition,
+        qualifiedForReward: result.qualifiedForReward,
+        rewardCredits: result.rewardCredits,
       },
     })
   } catch (err) {
     console.error('Failed to dispatch Inngest waitlist/joined event (graceful fallback):', err)
   }
 
+  const roleText = input.role ? `, ${input.role.toLowerCase()}` : ''
+  const message = result.alreadyJoined
+    ? result.qualifiedForReward
+      ? "You're already on the waitlist and your 500 Mirai Credits First-500 reward is reserved for your account!"
+      : "You're already on the waitlist! We've sent your confirmation email."
+    : result.qualifiedForReward
+    ? `Welcome${roleText}. You're #${result.waitlistPosition} on the waitlist and qualified for 500 Mirai Credits (First 500 Early Adopters reward)!`
+    : `Welcome${roleText}. You're on the list! We've sent a confirmation email to your inbox.`
+
   return {
-    status: 'joined' as const,
-    message: `Welcome${input.role ? `, ${input.role.toLowerCase()}` : ''}. You're on the list! We've sent a confirmation email to your inbox.`,
+    status: result.alreadyJoined ? ('already_joined' as const) : ('joined' as const),
+    qualifiedForReward: result.qualifiedForReward,
+    rewardCredits: result.rewardCredits,
+    waitlistPosition: result.waitlistPosition,
+    message,
     email,
   }
 }

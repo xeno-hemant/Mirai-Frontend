@@ -18,7 +18,12 @@ export default function WaitlistForm({ idPrefix = 'hero', compact = false, class
   const [websiteTrap, setWebsiteTrap] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState('')
-  const [successData, setSuccessData] = useState<{ email: string; message: string }>({ email: '', message: '' })
+  const [successData, setSuccessData] = useState<{
+    email: string
+    message: string
+    qualifiedForReward?: boolean
+    rewardCredits?: number
+  }>({ email: '', message: '' })
 
   const emailInputId = `${idPrefix}-email`
   const errorId = `${idPrefix}-error`
@@ -56,6 +61,8 @@ export default function WaitlistForm({ idPrefix = 'hero', compact = false, class
         setSuccessData({
           email: data.email || trimmed,
           message: data.message || "We've added you to the private beta list.",
+          qualifiedForReward: Boolean(data.qualifiedForReward),
+          rewardCredits: typeof data.rewardCredits === 'number' ? data.rewardCredits : 0,
         })
       } else {
         setStatus('error')
@@ -84,6 +91,11 @@ export default function WaitlistForm({ idPrefix = 'hero', compact = false, class
               {successData.message} We sent a confirmation note to{' '}
               <span className="font-medium text-emerald-950 underline decoration-emerald-400">{successData.email}</span>.
             </p>
+            {successData.qualifiedForReward && successData.rewardCredits === 500 && (
+              <div className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600/10 border border-emerald-600/25 text-xs font-semibold text-emerald-900">
+                <span>500 Mirai Credits reserved — automatically credited when you create your account with this email.</span>
+              </div>
+            )}
           </div>
         </div>
       </div>
