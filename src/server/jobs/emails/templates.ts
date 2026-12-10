@@ -23,20 +23,37 @@ export function waitlistConfirmationTemplate(params: {
     : 'Builder'
 
   const currentYear = new Date().getFullYear()
-  const rewardLine =
-    params.qualifiedForReward && (params.rewardCredits ?? 0) > 0
-      ? `\n\nEARLY ADOPTER REWARD: You are among the first 500 waitlist members and have qualified for ${params.rewardCredits} Mirai Credits! Create your Mirai account using ${params.email} to claim them.`
-      : ''
+  const isFirst500 = Boolean(params.qualifiedForReward && params.rewardCredits === 500)
+  const rewardLine = isFirst500
+    ? `\n\nTHANKS FOR SHOWING INTEREST!\nYou got 500 Mirai Credits! Sign up with this email (${params.email}) to get 500 credits into your account once Mirai goes live.`
+    : ''
+
+  const rewardHtmlBlock = isFirst500
+    ? `
+              <!-- First 500 Early Adopter Reward Card -->
+              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #eaf2ff; border: 1px solid #c5dcff; border-radius: 12px; margin-bottom: 22px;">
+                <tr>
+                  <td style="padding: 18px 20px;">
+                    <p style="margin: 0 0 6px 0; font-size: 14.5px; font-weight: 700; color: #082638;">
+                      Thanks for showing interest — You got 500 Mirai Credits!
+                    </p>
+                    <p style="margin: 0; font-size: 13.5px; line-height: 1.55; color: #2b4c7e;">
+                      Sign up with this email (<strong>${params.email}</strong>) to get <strong>500 Mirai Credits</strong> into your account once it goes live.
+                    </p>
+                  </td>
+                </tr>
+              </table>`
+    : ''
 
   // Publicly accessible HTTPS URL for the trimmed official Mirai logo (hosted on production Vercel edge CDN)
   const defaultLogoUrl = 'https://www.mymirai.site/mirai-logo-trimmed.png'
   const logoUrl = params.logoUrl || defaultLogoUrl
 
   return {
-    subject: params.qualifiedForReward
-      ? "You're on the list + 500 Mirai Credits reserved!"
+    subject: isFirst500
+      ? "Thanks for joining Mirai — 500 Mirai Credits reserved for you!"
       : "You're on the list — Mirai early access confirmed",
-    text: `WAITLIST CONFIRMED\n\nYou're on the list.\nYou're one step closer to building something meaningful with Mirai.${rewardLine}\n\nYou're on our early access list.\nWe're preparing something exciting. We'll email you as soon as your early access invitation is ready.\n\nYour Details:\n• Registered Email: ${params.email}\n• Selected Role: ${roleDisplay}\n\nWhat's Coming:\n• Startup Profiles — Showcase your idea.\n• Co-Founder Match — Find the right people.\n• Builder Community — Turn ideas into action.\n\nVisit: https://www.mymirai.site\n\nBuilt for people who want to build something.\n© ${currentYear} Mirai. All rights reserved.`,
+    text: `WAITLIST CONFIRMED\n\nYou're on the list.\nThanks for showing interest in Mirai — you're one step closer to building something meaningful.${rewardLine}\n\nYou're on our early access list.\nWe're preparing something exciting. We'll email you as soon as your early access invitation is ready.\n\nYour Details:\n• Registered Email: ${params.email}\n• Selected Role: ${roleDisplay}\n\nWhat's Coming:\n• Startup Profiles — Showcase your idea.\n• Co-Founder Match — Find the right people.\n• Builder Community — Turn ideas into action.\n\nVisit: https://www.mymirai.site\n\nBuilt for people who want to build something.\n- by Mirai Team\n© ${currentYear} Mirai. All rights reserved.`,
     // Do NOT send logo as a separate PNG attachment — rendered via public HTTPS CDN
     attachments: undefined,
     html: `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -156,7 +173,7 @@ export function waitlistConfirmationTemplate(params: {
                         </td>
                         <td valign="top">
                           <p style="margin: 0 0 4px 0; font-size: 14.5px; font-weight: 700; color: #082638; letter-spacing: -0.01em;">
-                            You&rsquo;re on our early access list.
+                            Thanks for showing interest in Mirai!
                           </p>
                           <p style="margin: 0; font-size: 13.5px; line-height: 1.55; color: #37536b;">
                             We&rsquo;re preparing something exciting. We&rsquo;ll email you as soon as your early access invitation is ready.
@@ -167,6 +184,8 @@ export function waitlistConfirmationTemplate(params: {
                   </td>
                 </tr>
               </table>
+
+              ${rewardHtmlBlock}
 
               <!-- User Details Card -->
               <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f9fbfd; border: 1px solid #e5edf5; border-radius: 12px; margin-bottom: 28px;">
@@ -271,6 +290,9 @@ export function waitlistConfirmationTemplate(params: {
                   <td>
                     <p style="margin: 0 0 6px 0; font-size: 13px; font-weight: 600; color: #2d475d;">
                       Built for people who want to build something.
+                    </p>
+                    <p style="margin: 0 0 8px 0; font-size: 13px; font-weight: 600; color: #082638;">
+                      - by Mirai Team
                     </p>
                     <p style="margin: 0; font-size: 12px; line-height: 1.6; color: #8194a5;">
                       &copy; ${currentYear} Mirai. All rights reserved. &middot; <a href="https://www.mymirai.site" target="_blank" style="color: #60758a; text-decoration: underline;">mymirai.site</a>

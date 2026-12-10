@@ -92,8 +92,8 @@ export default function WaitlistForm({ idPrefix = 'hero', compact = false, class
               <span className="font-medium text-emerald-950 underline decoration-emerald-400">{successData.email}</span>.
             </p>
             {successData.qualifiedForReward && successData.rewardCredits === 500 && (
-              <div className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600/10 border border-emerald-600/25 text-xs font-semibold text-emerald-900">
-                <span>500 Mirai Credits reserved — automatically credited when you create your account with this email.</span>
+              <div className="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#EAF2FF] border border-[#C5DCFF] text-xs font-semibold text-[#202124] shadow-[0_0_16px_rgba(75,145,229,0.28)]">
+                <span>Thanks for showing interest! You got 500 Mirai Credits — sign up with this email once we go live to get them into your account.</span>
               </div>
             )}
           </div>
@@ -115,6 +115,12 @@ export default function WaitlistForm({ idPrefix = 'hero', compact = false, class
         className="hidden"
         aria-hidden="true"
       />
+
+      {/* First 500 Early Adopter Glowing Notice */}
+      <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EAF2FF] border border-[#C5DCFF] text-[12px] font-medium text-[#4169B2] shadow-[0_0_18px_rgba(75,145,229,0.35)]">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#4B91E5]" />
+        <span>Pre-register now to get 500 Mirai Credits · Valid for first 500 users only</span>
+      </div>
 
       {/* Role Segmented Control */}
       {!compact && (
